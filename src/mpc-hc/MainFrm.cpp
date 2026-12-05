@@ -2331,6 +2331,9 @@ void CMainFrame::OnSysCommand(UINT nID, LPARAM lParam)
 
 void CMainFrame::OnActivateApp(BOOL bActive, DWORD dwThreadID)
 {
+    if (!bActive && m_pVideoWnd) {
+        m_pVideoWnd->CancelLeftHold();
+    }
     __super::OnActivateApp(bActive, dwThreadID);
 
     m_timerOneTime.Unsubscribe(TimerOneTimeSubscriber::PLACE_FULLSCREEN_UNDER_ACTIVE_WINDOW);
@@ -10131,6 +10134,9 @@ void CMainFrame::OnPlayPlay()
 
 void CMainFrame::OnPlayPause()
 {
+    if (m_pVideoWnd) {
+        m_pVideoWnd->CancelLeftHold();
+    }
     m_timerOneTime.Unsubscribe(TimerOneTimeSubscriber::DELAY_PLAYPAUSE_AFTER_AUTOCHANGE_MODE);
     m_bOpeningInAutochangedMonitorMode = false;
     m_bPausedByMinimize = false;
@@ -10204,6 +10210,9 @@ void CMainFrame::OnPlayStop()
 
 void CMainFrame::OnPlayStop(bool is_closing)
 {
+    if (m_pVideoWnd) {
+        m_pVideoWnd->CancelLeftHold();
+    }
     m_timerOneTime.Unsubscribe(TimerOneTimeSubscriber::DELAY_PLAYPAUSE_AFTER_AUTOCHANGE_MODE);
     m_bOpeningInAutochangedMonitorMode = false;
     m_bPausedForAutochangeMonitorMode = false;
@@ -10624,21 +10633,22 @@ void CMainFrame::OnUpdatePlaySeek(CCmdUI* pCmdUI)
     pCmdUI->Enable(fEnable);
 }
 
-void CMainFrame::SetPlayingRate(double rate)
+bool CMainFrame::SetPlayingRate(double rate, bool bStartPlayback)
 {
     if (GetLoadState() != MLS::LOADED) {
-        return;
+        return false;
     }
+    CDeferredActionScope defer(*this);
     HRESULT hr = E_FAIL;
     if (GetPlaybackMode() == PM_FILE) {
-        if (GetMediaState() != State_Running) {
+        if (bStartPlayback && GetMediaState() != State_Running) {
             SendMessage(WM_COMMAND, ID_PLAY_PLAY);
         }
         if (m_pMS) {
             hr = m_pMS->SetRate(rate);
         }
     } else if (GetPlaybackMode() == PM_DVD) {
-        if (GetMediaState() != State_Running) {
+        if (bStartPlayback && GetMediaState() != State_Running) {
             SendMessage(WM_COMMAND, ID_PLAY_PLAY);
         }
         if (rate > 0) {
@@ -10655,6 +10665,7 @@ void CMainFrame::SetPlayingRate(double rate)
         m_media_trans_control.SetPlaybackRate(rate);
         MediaTransportControlUpdateTimeline(true);
     }
+    return SUCCEEDED(hr);
 }
 
 void CMainFrame::OnPlayChangeRate(UINT nID)
@@ -21394,6 +21405,9 @@ void CMainFrame::CloseMedia(bool bNextIsQueued/* = false*/, bool bPendingFileDel
 
 void CMainFrame::CloseMediaInternal(bool bNextIsQueued/* = false*/, bool bPendingFileDelete/* = false*/)
 {
+    if (m_pVideoWnd) {
+        m_pVideoWnd->CancelLeftHold();
+    }
     auto& s = AfxGetAppSettings();
 
     bool hibernating = (m_dwLastPause == 1ULL);

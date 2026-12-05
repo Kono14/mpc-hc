@@ -864,7 +864,7 @@ public:
     SeekToCommand queuedSeek;
     ULONGLONG lastSeekStart;
     ULONGLONG lastSeekFinish;
-    void SetPlayingRate(double rate);
+    bool SetPlayingRate(double rate, bool bStartPlayback = true);
 
     int SetupAudioStreams();
     int SetupSubtitleStreams();

@@ -29,6 +29,8 @@
 
 #define CURSOR_HIDE_TIMEOUT 2000
 
+static constexpr UINT LEFT_HOLD_DELAY = 350;
+
 CMouse::CMouse(CMainFrame* pMainFrm, bool bD3DFS/* = false*/)
     : m_bD3DFS(bD3DFS)
     , m_pMainFrame(pMainFrm)
@@ -49,6 +51,7 @@ CMouse::CMouse(CMainFrame* pMainFrm, bool bD3DFS/* = false*/)
     evs.insert(MpcEvent::SWITCHING_TO_FULLSCREEN);
     evs.insert(MpcEvent::SWITCHED_TO_FULLSCREEN);
     evs.insert(MpcEvent::SWITCHING_TO_FULLSCREEN_D3D);
+    evs.insert(MpcEvent::SWITCHING_FROM_FULLSCREEN);
     evs.insert(MpcEvent::SWITCHED_TO_FULLSCREEN_D3D);
     evs.insert(MpcEvent::MEDIA_LOADED);
     evs.insert(MpcEvent::CONTEXT_MENU_POPUP_UNINITIALIZED);
@@ -247,12 +250,16 @@ void CMouse::EventCallback(MpcEvent ev)
             break;
         case MpcEvent::SWITCHING_TO_FULLSCREEN:
         case MpcEvent::SWITCHING_TO_FULLSCREEN_D3D:
+            CancelLeftHold();
             m_switchingToFullscreen = std::make_pair(true, screenPoint);
         // no break
         case MpcEvent::MEDIA_LOADED:
             if (CursorOnWindow(screenPoint, GetWnd())) {
                 SetCursor(screenPoint);
             }
+            break;
+        case MpcEvent::SWITCHING_FROM_FULLSCREEN:
+            CancelLeftHold();
             break;
         case MpcEvent::CONTEXT_MENU_POPUP_UNINITIALIZED:
             m_popupMenuUninitTime = GetMessageTime();
@@ -402,6 +409,18 @@ void CMouse::InternalOnLButtonDown(UINT nFlags, const CPoint& point)
         m_beginDragPoint = point;
         GetWnd().ClientToScreen(&m_beginDragPoint);
     }
+
+    const auto* videoWindow = m_pMainFrame->m_pVideoWnd;
+    if (!bDouble && nFlags == MK_LBUTTON && videoWindow == this
+            && videoWindow->GetVideoRect().PtInRect(point)
+            && m_pMainFrame->GetLoadState() == MLS::LOADED
+            && m_pMainFrame->GetPlaybackMode() == PM_FILE
+            && !m_pMainFrame->m_fAudioOnly && !m_pMainFrame->IsInteractiveVideo()
+            && !m_pMainFrame->m_fEndOfStream && m_pMainFrame->GetMediaState() == State_Running
+            && ::SetTimer(GetWnd(), reinterpret_cast<UINT_PTR>(&m_leftHold), LEFT_HOLD_DELAY, OnTimerLeftHold)) {
+        m_leftHold = LeftHold::Pending;
+        GetWnd().SetCapture();
+    }
 }
 
 void CMouse::PerformDelayedLeftUp()
@@ -420,11 +439,78 @@ void CMouse::OnTimerLeftUp(HWND hWnd, UINT nMsg, UINT_PTR nIDEvent, DWORD dwTime
     }
 }
 
+void CMouse::OnTimerLeftHold(HWND hWnd, UINT nMsg, UINT_PTR nIDEvent, DWORD dwTime)
+{
+    auto* mouseWindow = DYNAMIC_DOWNCAST(CMouseWnd, CWnd::FromHandlePermanent(hWnd));
+    if (mouseWindow && nIDEvent == reinterpret_cast<UINT_PTR>(&mouseWindow->m_leftHold)
+            && dwTime - static_cast<DWORD>(mouseWindow->m_leftDoubleStartTime) >= LEFT_HOLD_DELAY) {
+        mouseWindow->ActivateLeftHold();
+    }
+}
+
+void CMouse::ActivateLeftHold()
+{
+    if (m_leftHold != LeftHold::Pending) {
+        return;
+    }
+    ::KillTimer(GetWnd(), reinterpret_cast<UINT_PTR>(&m_leftHold));
+    m_leftHold = LeftHold::Idle;
+
+    if (::GetCapture() != GetWnd().m_hWnd || m_pMainFrame->GetLoadState() != MLS::LOADED
+            || m_pMainFrame->m_fEndOfStream || m_pMainFrame->GetMediaState() != State_Running) {
+        return;
+    }
+
+    m_leftHold = LeftHold::Active;
+    if (!m_pMainFrame->SetPlayingRate(2.0, false)) {
+        m_leftHold = LeftHold::Idle;
+        return;
+    }
+    if (m_leftHold == LeftHold::Idle) {
+        // A renderer can pump mouse messages while applying the rate.
+        m_pMainFrame->SetPlayingRate(1.0, false);
+        return;
+    }
+    m_bLeftDown = false;
+    m_bLeftDoubleStarted = false;
+    m_drag = Drag::NO_DRAG;
+}
+
+void CMouse::EndLeftHold()
+{
+    const auto hold = m_leftHold;
+    m_leftHold = LeftHold::Idle;
+    if (hold == LeftHold::Pending) {
+        ::KillTimer(GetWnd(), reinterpret_cast<UINT_PTR>(&m_leftHold));
+    } else if (hold == LeftHold::Active) {
+        m_bLeftDown = false;
+        m_bLeftDoubleStarted = false;
+        m_drag = Drag::NO_DRAG;
+        if (m_pMainFrame->GetPlayingRate() == 2.0) {
+            m_pMainFrame->SetPlayingRate(1.0, false);
+        }
+    }
+}
+
+void CMouse::CancelLeftHold()
+{
+    if (m_leftHold != LeftHold::Idle) {
+        m_bLeftDown = false;
+        m_bLeftDoubleStarted = false;
+        m_drag = Drag::NO_DRAG;
+        EndLeftHold();
+        if (::GetCapture() == GetWnd().m_hWnd) {
+            ::ReleaseCapture();
+        }
+    }
+}
+
 void CMouse::InternalOnLButtonUp(UINT nFlags, const CPoint& point)
 {
 #if TRACE_LEFTCLICKS
     TRACE(L"InternalOnLButtonUp\n");
 #endif
+    EndLeftHold();
     ReleaseCapture();
     if (!MVRUp(nFlags, point)) {
         bool bIsOnFS = IsOnFullscreenWindow();
@@ -688,6 +774,7 @@ void CMouse::InternalOnMouseLeave()
 
 void CMouse::InternalOnDestroy()
 {
+    CancelLeftHold();
     ResetToBlankState();
 }
 
@@ -715,6 +802,8 @@ BEGIN_MESSAGE_MAP(CMouseWnd, CWnd)
     ON_WM_SETCURSOR()
     ON_WM_MOUSEMOVE()
     ON_WM_MOUSELEAVE()
+    ON_WM_CAPTURECHANGED()
+    ON_WM_CANCELMODE()
     ON_WM_DESTROY()
 END_MESSAGE_MAP()
 
@@ -729,6 +818,18 @@ void CMouseWnd::OnLButtonUp(UINT nFlags, CPoint point)
 void CMouseWnd::OnLButtonDblClk(UINT nFlags, CPoint point)
 {
     CMouse::InternalOnLButtonDown(nFlags, point);
+}
+
+void CMouseWnd::OnCaptureChanged(CWnd* pWnd)
+{
+    CancelLeftHold();
+    CWnd::OnCaptureChanged(pWnd);
+}
+
+void CMouseWnd::OnCancelMode()
+{
+    CancelLeftHold();
+    CWnd::OnCancelMode();
 }
 
 void CMouseWnd::OnMButtonDown(UINT nFlags, CPoint point)

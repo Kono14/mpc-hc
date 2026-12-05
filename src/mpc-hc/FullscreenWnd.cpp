@@ -66,6 +66,9 @@ LRESULT CFullscreenWnd::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
 #endif
 
     if (m_pMainFrame->m_pVideoWnd == this) {
+        if (message == WM_CAPTURECHANGED || message == WM_CANCELMODE) {
+            CancelLeftHold();
+        }
         // the renderer is parented to this top-level window, so it gets the messages it would otherwise have hooked from here
         LRESULT ret = 0;
         switch (message) {
