@@ -34,6 +34,7 @@ class CPPageMouse : public CMPCThemePPageBase
     CMPCThemeComboBox m_cmbLeftButtonClick;
     CMPCThemeComboBox m_cmbLeftButtonDblClick;
     CMPCThemeComboBox m_cmbRightButtonClick;
+    CMPCThemeComboBox m_cmbHoldRate;
 
     CPlayerListCtrl m_list;
     enum {
@@ -128,7 +129,7 @@ protected:
 public:
     void AddCmdToRightClick(WORD id, size_t idx);
 
-    afx_msg void OnLeftClickChange();
+    afx_msg void OnMouseOptionChange();
     afx_msg void OnRightClickChange();
     afx_msg void OnBeginlabeleditList(NMHDR* pNMHDR, LRESULT* pResult);
     afx_msg void OnDolabeleditList(NMHDR* pNMHDR, LRESULT* pResult);

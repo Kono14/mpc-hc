@@ -1044,6 +1044,10 @@ msgctxt "IDD_PPAGEMOUSE_IDC_STATIC"
 msgid "Right click"
 msgstr ""
 
+msgctxt "IDD_PPAGEMOUSE_IDC_STATIC"
+msgid "Speed while holding left mouse button"
+msgstr ""
+
 msgctxt "IDD_PPAGEMOUSE_IDC_BUTTON2"
 msgid "Default"
 msgstr ""

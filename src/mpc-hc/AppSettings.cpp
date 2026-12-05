@@ -1131,6 +1131,7 @@ void CAppSettings::SaveSettings(bool write_full_history /* = false */)
 
     // Mouse
     CStringW str;
+    pApp->WriteProfileInt(IDS_R_MOUSE, IDS_RS_MOUSE_HOLD_RATE_TENTHS, nHoldRateTenths);
     str.Format(L"%u", nMouseLeftClick);
     pApp->WriteProfileString(IDS_R_MOUSE, IDS_RS_MOUSE_BTN_LEFT, str);
     str.Format(L"%u", nMouseLeftDblClick);
@@ -1772,6 +1773,10 @@ void CAppSettings::LoadSettings()
 
     // Mouse
     CStringW str;
+    nHoldRateTenths = pApp->GetProfileInt(IDS_R_MOUSE, IDS_RS_MOUSE_HOLD_RATE_TENTHS, DEFAULT_HOLD_RATE_TENTHS);
+    if (nHoldRateTenths < MIN_HOLD_RATE_TENTHS || nHoldRateTenths > MAX_HOLD_RATE_TENTHS) {
+        nHoldRateTenths = DEFAULT_HOLD_RATE_TENTHS;
+    }
     str = pApp->GetProfileString(IDS_R_MOUSE, IDS_RS_MOUSE_BTN_LEFT);
     swscanf_s(str, L"%u", &nMouseLeftClick);
     if (nMouseLeftClick != 0 && nMouseLeftClick != ID_PLAY_PLAYPAUSE && nMouseLeftClick != ID_VIEW_FULLSCREEN) {

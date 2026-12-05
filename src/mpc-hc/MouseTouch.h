@@ -72,6 +72,7 @@ private:
     CPoint m_hideCursorPoint;
     bool m_bLeftDown;
     enum class LeftHold { Idle, Pending, Active } m_leftHold = LeftHold::Idle;
+    double m_activeHoldRate = 1.0;
     bool m_bLeftUpDelayed;
     CPoint m_LeftUpPoint;
     bool m_bLeftDoubleStarted;

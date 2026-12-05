@@ -76,6 +76,10 @@ void CPPageMouse::DoDataExchange(CDataExchange* pDX)
     DDX_Control(pDX, IDC_COMBO1, m_cmbLeftButtonClick);
     DDX_Control(pDX, IDC_COMBO2, m_cmbLeftButtonDblClick);
     DDX_Control(pDX, IDC_COMBO3, m_cmbRightButtonClick);
+    // Older language packs can still supply the original mouse dialog.
+    if (GetDlgItem(IDC_COMBO4)) {
+        DDX_Control(pDX, IDC_COMBO4, m_cmbHoldRate);
+    }
     DDX_Control(pDX, IDC_LIST1, m_list);
 }
 
@@ -115,6 +119,19 @@ BOOL CPPageMouse::OnInitDialog()
     SetCursor(m_hWnd, IDC_COMBO1, IDC_HAND);
 
     CAppSettings& s = AfxGetAppSettings();
+
+    if (m_cmbHoldRate.GetSafeHwnd()) {
+        WCHAR decimal[8] = {};
+        if (!GetLocaleInfoW(MAKELCID(s.language, SORT_DEFAULT), LOCALE_SDECIMAL, decimal, _countof(decimal))) {
+            wcscpy_s(decimal, L".");
+        }
+        for (int rate = CAppSettings::MIN_HOLD_RATE_TENTHS; rate <= CAppSettings::MAX_HOLD_RATE_TENTHS; ++rate) {
+            CString label;
+            label.Format(L"%d%s%d\u00D7", rate / 10, decimal, rate % 10);
+            AddStringData(m_cmbHoldRate, label, rate);
+        }
+        m_cmbHoldRate.SelectByItemData(s.nHoldRateTenths);
+    }
 
     AddStringData(m_cmbLeftButtonClick, L"", 0);
     AddStringData(m_cmbLeftButtonClick, ResStr(IDS_AG_PLAYPAUSE), ID_PLAY_PLAYPAUSE);
@@ -219,6 +236,9 @@ BOOL CPPageMouse::OnApply()
 
     CAppSettings& s = AfxGetAppSettings();
 
+    if (m_cmbHoldRate.GetSafeHwnd() && m_cmbHoldRate.GetCurSel() != CB_ERR) {
+        s.nHoldRateTenths = static_cast<int>(GetCurItemData(m_cmbHoldRate));
+    }
     s.nMouseLeftClick    = (UINT)GetCurItemData(m_cmbLeftButtonClick);
     s.nMouseLeftDblClick = (UINT)GetCurItemData(m_cmbLeftButtonDblClick);
     s.nMouseRightClick   = (UINT)GetCurItemData(m_cmbRightButtonClick);
@@ -256,7 +276,8 @@ BOOL CPPageMouse::OnApply()
 }
 
 BEGIN_MESSAGE_MAP(CPPageMouse, CMPCThemePPageBase)
-    ON_CBN_SELCHANGE(IDC_COMBO1, OnLeftClickChange)
+    ON_CBN_SELCHANGE(IDC_COMBO1, OnMouseOptionChange)
+    ON_CBN_SELCHANGE(IDC_COMBO4, OnMouseOptionChange)
     ON_NOTIFY(LVN_BEGINLABELEDITW, IDC_LIST1, OnBeginlabeleditList)
     ON_NOTIFY(LVN_DOLABELEDIT, IDC_LIST1, OnDolabeleditList)
     ON_NOTIFY(LVN_ENDLABELEDITW, IDC_LIST1, OnEndlabeleditList)
@@ -266,7 +287,7 @@ END_MESSAGE_MAP()
 
 // CPPageMouse message handlers
 
-void CPPageMouse::OnLeftClickChange()
+void CPPageMouse::OnMouseOptionChange()
 {
     SetModified();
 }
@@ -407,6 +428,9 @@ void CPPageMouse::OnBnClickedReset()
 {
     CAppSettings& s = AfxGetAppSettings();
 
+    if (m_cmbHoldRate.GetSafeHwnd()) {
+        m_cmbHoldRate.SelectByItemData(CAppSettings::DEFAULT_HOLD_RATE_TENTHS);
+    }
     m_cmbLeftButtonClick.SelectByItemData(ID_PLAY_PLAYPAUSE);
     m_cmbLeftButtonDblClick.SelectByItemData(ID_VIEW_FULLSCREEN);
     m_cmbRightButtonClick.SelectByItemData(ID_MENU_PLAYER_SHORT);

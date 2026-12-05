@@ -468,7 +468,8 @@ void CMouse::ActivateLeftHold()
     }
 
     m_leftHold = LeftHold::Active;
-    if (!m_pMainFrame->SetPlayingRate(2.0, false)) {
+    m_activeHoldRate = AfxGetAppSettings().nHoldRateTenths / 10.0;
+    if (!m_pMainFrame->SetPlayingRate(m_activeHoldRate, false)) {
         m_leftHold = LeftHold::Idle;
         return;
     }
@@ -492,7 +493,7 @@ void CMouse::EndLeftHold()
         m_bLeftDown = false;
         m_bLeftDoubleStarted = false;
         m_drag = Drag::NO_DRAG;
-        if (m_pMainFrame->GetPlayingRate() == 2.0) {
+        if (m_pMainFrame->GetPlayingRate() == m_activeHoldRate) {
             m_pMainFrame->SetPlayingRate(1.0, false);
         }
     }
