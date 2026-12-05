@@ -416,10 +416,16 @@ void CMouse::InternalOnLButtonDown(UINT nFlags, const CPoint& point)
             && m_pMainFrame->GetLoadState() == MLS::LOADED
             && m_pMainFrame->GetPlaybackMode() == PM_FILE
             && !m_pMainFrame->m_fAudioOnly && !m_pMainFrame->IsInteractiveVideo()
-            && !m_pMainFrame->m_fEndOfStream && m_pMainFrame->GetMediaState() == State_Running
-            && ::SetTimer(GetWnd(), reinterpret_cast<UINT_PTR>(&m_leftHold), LEFT_HOLD_DELAY, OnTimerLeftHold)) {
-        m_leftHold = LeftHold::Pending;
-        GetWnd().SetCapture();
+            && !m_pMainFrame->m_fEndOfStream && m_pMainFrame->GetMediaState() == State_Running) {
+        const HWND videoHwnd = GetWnd().GetSafeHwnd();
+        // Reacquiring capture can cancel the gesture even when the video view already owns it.
+        if (::GetCapture() != videoHwnd) {
+            GetWnd().SetCapture();
+        }
+        if (::GetCapture() == videoHwnd
+                && ::SetTimer(videoHwnd, reinterpret_cast<UINT_PTR>(&m_leftHold), LEFT_HOLD_DELAY, OnTimerLeftHold)) {
+            m_leftHold = LeftHold::Pending;
+        }
     }
 }
 
