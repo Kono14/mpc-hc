@@ -400,6 +400,7 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
     ON_COMMAND(ID_VIEW_PLAYLIST, OnViewPlaylist)
     ON_UPDATE_COMMAND_UI(ID_VIEW_PLAYLIST, OnUpdateViewPlaylist)
     ON_COMMAND(ID_PLAYLIST_TOGGLE_SHUFFLE, OnPlaylistToggleShuffle)
+    ON_COMMAND(ID_PLAYLIST_RANDOMIZE, OnPlaylistRandomize)
     ON_COMMAND(ID_VIEW_EDITLISTEDITOR, OnViewEditListEditor)
     ON_COMMAND(ID_EDL_IN, OnEDLIn)
     ON_UPDATE_COMMAND_UI(ID_EDL_IN, OnUpdateEDLIn)
@@ -8976,6 +8977,13 @@ void CMainFrame::OnViewPlaylist()
 void CMainFrame::OnUpdateViewPlaylist(CCmdUI* pCmdUI)
 {
     pCmdUI->SetCheck(m_controls.ControlChecked(CMainFrameControls::Panel::PLAYLIST));
+}
+
+void CMainFrame::OnPlaylistRandomize()
+{
+    if (m_wndPlaylistBar.GetCount() > 0) {
+        m_wndPlaylistBar.Randomize();
+    }
 }
 
 void CMainFrame::OnPlaylistToggleShuffle() {

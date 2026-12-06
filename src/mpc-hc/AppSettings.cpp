@@ -616,7 +616,7 @@ static constexpr wmcmd_base default_wmcmds[] = {
     { ID_NAVIGATE_GOTO,                   'G', FCONTROL,          IDS_AG_GO_TO },
     { ID_PLAY_INCRATE,                  VK_UP, FCONTROL,          IDS_AG_INCREASE_RATE },
     { ID_PLAY_DECRATE,                VK_DOWN, FCONTROL,          IDS_AG_DECREASE_RATE },
-    { ID_PLAY_RESETRATE,                  'R', FCONTROL,          IDS_AG_RESET_RATE },
+    { ID_PLAY_RESETRATE,                  'R', FVIRTKEY | FNOINVERT | FCONTROL | FSHIFT, IDS_AG_RESET_RATE },
     { ID_PLAY_INCAUDDELAY,             VK_ADD, 0,                 IDS_MPLAYERC_21 },
     { ID_PLAY_DECAUDDELAY,        VK_SUBTRACT, 0,                 IDS_MPLAYERC_22 },
     { ID_PLAY_SEEKFORWARDSMALL,             0, 0,                 IDS_MPLAYERC_23 },
@@ -798,6 +798,7 @@ static constexpr wmcmd_base default_wmcmds[] = {
 
     { ID_PLAYLIST_TOGGLE_SHUFFLE,           0, 0,                 IDS_PLAYLIST_TOGGLE_SHUFFLE },
     { ID_AUDIOSHIFT_ONOFF,                  0, 0,                 IDS_AUDIOSHIFT_ONOFF },
+    { ID_PLAYLIST_RANDOMIZE,               'R', FVIRTKEY | FNOINVERT | FCONTROL, IDS_AG_RANDOMIZE_PLAYLIST },
 };
 
 void CAppSettings::CreateCommands()
@@ -2079,6 +2080,8 @@ void CAppSettings::LoadSettings()
         m_pnspresets.Add(L"3D TB  > 2D,0.5,1.0,1.0,2.0");
     }
 
+    wmcmd* oldResetRate = nullptr;
+    bool hasSavedRandomize = false;
     for (int i = 0; i < wmcmds.GetCount(); i++) {
         CString str2;
         str2.Format(_T("CommandMod%d"), i);
@@ -2117,7 +2120,17 @@ void CAppSettings::LoadSettings()
             }
             wc.rmcmd = tmp.rmcmd.Trim('\"');
             wc.rmrepcnt = tmp.rmrepcnt;
+            if (wc.cmd == ID_PLAY_RESETRATE && wc.key == 'R'
+                    && (wc.fVirt & (FVIRTKEY | FCONTROL | FSHIFT | FALT)) == (FVIRTKEY | FCONTROL)) {
+                oldResetRate = &wc;
+            }
+            hasSavedRandomize |= wc.cmd == ID_PLAYLIST_RANDOMIZE;
         }
+    }
+
+    // Older profiles can contain a saved copy of the previous default binding.
+    if (oldResetRate && !hasSavedRandomize) {
+        oldResetRate->fVirt |= FSHIFT;
     }
 
     CAtlArray<ACCEL> pAccel;

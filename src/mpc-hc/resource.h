@@ -345,6 +345,7 @@
 #define ID_CUSTOM_ACTION2               5034
 #define ID_CUSTOM_ACTION3               5035
 #define ID_CUSTOM_ACTION4               5036
+#define ID_PLAYLIST_RANDOMIZE           5037
 #define IDS_FILTER_SETTINGS_CAPTION     7000
 #define IDD_OPEN_DLG                    10000
 #define IDD_MEDIATYPES_DLG              10002
@@ -1905,6 +1906,7 @@
 #define IDS_MODERN_THEME_STYLE_WINDOWS10 58060
 #define IDS_MODERN_THEME_STYLE_WINDOWS11 58061
 #define IDS_PPAGEADVANCED_SUB_GLYPH_CACHE_MB 58062
+#define IDS_AG_RANDOMIZE_PLAYLIST       58063
 
 // Next default values for new objects
 // 

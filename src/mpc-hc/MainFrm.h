@@ -1171,6 +1171,7 @@ public:
     void UpdatePlaylistButton();
     afx_msg void OnViewPlaylist();
     afx_msg void OnPlaylistToggleShuffle();
+    afx_msg void OnPlaylistRandomize();
     afx_msg void OnUpdateViewPlaylist(CCmdUI* pCmdUI);
     afx_msg void OnViewEditListEditor();
     afx_msg void OnEDLIn();

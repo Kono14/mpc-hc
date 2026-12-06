@@ -172,10 +172,26 @@ BOOL CPlayerPlaylistBar::PreCreateWindow(CREATESTRUCT& cs)
 BOOL CPlayerPlaylistBar::PreTranslateMessage(MSG* pMsg)
 {
     if (IsWindow(pMsg->hwnd) && IsVisible() && pMsg->message >= WM_KEYFIRST && pMsg->message <= WM_KEYLAST) {
-        if (GetKeyState(VK_MENU) & 0x8000) {
-            if (TranslateAccelerator(m_pMainFrame->GetSafeHwnd(), m_pMainFrame->GetDefaultAccelerator(), pMsg)) {
-                return TRUE;
+        bool translate = GetKeyState(VK_MENU) < 0;
+        if (!translate && pMsg->message == WM_KEYDOWN && pMsg->hwnd == m_list.GetSafeHwnd()) {
+            // Give the configured Randomize shortcut a chance before the list handles the key.
+            const auto& commands = AfxGetAppSettings().wmcmds;
+            wmcmd command;
+            command.cmd = ID_PLAYLIST_RANDOMIZE;
+            if (POSITION pos = commands.Find(command)) {
+                const auto& shortcut = commands.GetAt(pos);
+                BYTE modifiers = FVIRTKEY;
+                if (GetKeyState(VK_CONTROL) < 0) {
+                    modifiers |= FCONTROL;
+                }
+                if (GetKeyState(VK_SHIFT) < 0) {
+                    modifiers |= FSHIFT;
+                }
+                translate = shortcut.key == pMsg->wParam && (shortcut.fVirt & ~FNOINVERT) == modifiers;
             }
+        }
+        if (translate && TranslateAccelerator(m_pMainFrame->GetSafeHwnd(), m_pMainFrame->GetDefaultAccelerator(), pMsg)) {
+            return TRUE;
         }
         if (IsDialogMessage(pMsg)) {
             return TRUE;
@@ -2679,7 +2695,6 @@ void CPlayerPlaylistBar::OnContextMenu(CWnd* /*pWnd*/, CPoint point)
         M_SORTBYPATH,
         M_SORTBYDATENEWEST,
         M_SORTBYDATEOLDEST,
-        M_RANDOMIZE,
         M_SORTBYID,
         M_SHUFFLE,
         M_HIDEFULLSCREEN,
@@ -2761,7 +2776,7 @@ void CPlayerPlaylistBar::OnContextMenu(CWnd* /*pWnd*/, CPoint point)
             sortMenu.AppendMenu(styleListNotEmpty, M_SORTBYPATH, ResStr(IDS_PLAYLIST_SORTBYPATH));
             sortMenu.AppendMenu(styleListNotEmpty, M_SORTBYDATENEWEST, ResStr(IDS_PLAYLIST_SORTBYDATE_NEWEST));
             sortMenu.AppendMenu(styleListNotEmpty, M_SORTBYDATEOLDEST, ResStr(IDS_PLAYLIST_SORTBYDATE_OLDEST));
-            sortMenu.AppendMenu(styleListNotEmpty, M_RANDOMIZE, ResStr(IDS_PLAYLIST_RANDOMIZE));
+            sortMenu.AppendMenu(styleListNotEmpty, ID_PLAYLIST_RANDOMIZE, ResStr(IDS_PLAYLIST_RANDOMIZE));
             sortMenu.AppendMenu(MF_SEPARATOR);
             sortMenu.AppendMenu(styleListNotEmpty, M_SORTBYID, ResStr(IDS_PLAYLIST_RESTORE));
             m.AppendMenu(styleListNotEmptyPopup, (UINT_PTR)sortMenu.GetSafeHmenu(), ResStr(IDS_PLAYLIST_SORT));
@@ -2884,8 +2899,8 @@ void CPlayerPlaylistBar::OnContextMenu(CWnd* /*pWnd*/, CPoint point)
             SavePlaylist();
             break;
         }
-        case M_RANDOMIZE:
-            Randomize();
+        case ID_PLAYLIST_RANDOMIZE:
+            m_pMainFrame->SendMessage(WM_COMMAND, ID_PLAYLIST_RANDOMIZE);
             break;
         case M_CLIPBOARD: {
                 CString str;

@@ -1262,6 +1262,10 @@ msgctxt "IDS_PLAYLIST_TOGGLE_SHUFFLE"
 msgid "Toggle Playlist Shuffle"
 msgstr ""
 
+msgctxt "IDS_AG_RANDOMIZE_PLAYLIST"
+msgid "Randomize Playlist"
+msgstr ""
+
 msgctxt "IDS_AUDIOSHIFT_ONOFF"
 msgid "Toggle Audio Delay"
 msgstr ""
