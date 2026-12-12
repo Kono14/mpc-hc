@@ -16714,6 +16714,19 @@ void CMainFrame::OpenSetupStatusBar()
     CheckSelectedAudioStream();
 }
 
+static CString GetTopLevelFolderPrefix(CString path)
+{
+    path.Replace(L'/', L'\\');
+    // Skip the drive or UNC share. A file directly in the root has no folder to show.
+    if (const auto folder = PathSkipRootW(path)) {
+        const auto end = wcschr(folder, L'\\');
+        if (end && end > folder) {
+            return L"[" + CString(folder, static_cast<int>(end - folder)) + L"] ";
+        }
+    }
+    return CString();
+}
+
 // Called from GraphThread
 void CMainFrame::OpenSetupWindowTitle(bool reset /*= false*/)
 {
@@ -16724,6 +16737,7 @@ void CMainFrame::OpenSetupWindowTitle(bool reset /*= false*/)
 
     CAppSettings& s = AfxGetAppSettings();
 
+    CString windowPrefix;
     int i = s.iTitleBarTextStyle;
 
     if (!reset && (i == 0 || i == 1)) {
@@ -16741,6 +16755,9 @@ void CMainFrame::OpenSetupWindowTitle(bool reset /*= false*/)
 
                 if (!has_title) {
                     title = fn;
+                }
+                if (!m_fAudioOnly && !title.IsEmpty()) {
+                    windowPrefix = GetTopLevelFolderPrefix(m_wndPlaylistBar.GetCurFileName(true));
                 }
             } else if (GetPlaybackMode() == PM_DVD) {
                 title = _T("DVD");
@@ -16767,7 +16784,7 @@ void CMainFrame::OpenSetupWindowTitle(bool reset /*= false*/)
         }
     }
 
-    SetWindowText(title);
+    SetWindowText(windowPrefix + title);
     m_Lcd.SetMediaTitle(title);
 }
 
