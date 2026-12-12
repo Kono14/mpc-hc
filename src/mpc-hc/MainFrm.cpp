@@ -16718,7 +16718,12 @@ static CString GetTopLevelFolderPrefix(CString path)
 {
     path.Replace(L'/', L'\\');
     // Skip the drive or UNC share. A file directly in the root has no folder to show.
-    if (const auto folder = PathSkipRootW(path)) {
+    if (auto folder = PathSkipRootW(path)) {
+        // Treat the top-level Programme directory as the library root.
+        constexpr wchar_t library[] = L"Programme\\";
+        if (_wcsnicmp(folder, library, _countof(library) - 1) == 0) {
+            folder += _countof(library) - 1;
+        }
         const auto end = wcschr(folder, L'\\');
         if (end && end > folder) {
             return L"[" + CString(folder, static_cast<int>(end - folder)) + L"] ";
