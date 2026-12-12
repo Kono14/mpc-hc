@@ -16718,16 +16718,20 @@ static CString GetTopLevelFolderPrefix(CString path)
 {
     path.Replace(L'/', L'\\');
     // Skip the drive or UNC share. A file directly in the root has no folder to show.
-    if (auto folder = PathSkipRootW(path)) {
-        // Treat the top-level Programme directory as the library root.
-        constexpr wchar_t library[] = L"Programme\\";
-        if (_wcsnicmp(folder, library, _countof(library) - 1) == 0) {
-            folder += _countof(library) - 1;
-        }
+    auto folder = PathSkipRootW(path);
+    while (folder) {
         const auto end = wcschr(folder, L'\\');
-        if (end && end > folder) {
-            return L"[" + CString(folder, static_cast<int>(end - folder)) + L"] ";
+        if (!end) {
+            break;
         }
+
+        // Skip library roots and display the first collection name.
+        const CString name(folder, static_cast<int>(end - folder));
+        if (!name.IsEmpty() && name.CompareNoCase(L"Programme") != 0
+                && name.CompareNoCase(L"4TB") != 0 && name.CompareNoCase(L"4 TB") != 0) {
+            return L"[" + name + L"] ";
+        }
+        folder = end + 1;
     }
     return CString();
 }
