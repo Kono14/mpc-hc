@@ -1459,36 +1459,23 @@ void CAppSettings::SaveSettings(bool write_full_history /* = false */)
     pApp->FlushProfile();
 }
 
-void CAppSettings::PurgeMediaHistory(size_t maxsize) {
-    CStringW section = L"MediaHistory";
-    auto timeToHash = LoadHistoryHashes(section, L"LastOpened");
-    size_t entries = timeToHash.size();
-    if (entries > maxsize) {
-        for (auto iter = timeToHash.rbegin(); iter != timeToHash.rend(); ++iter) {
-            if (entries > maxsize) {
-                PurgeExpiredHash(section, iter->second);
-                entries--;
-            } else {
-                break;
-            }
-        }
+static void TrimHistory(const CStringW& section, const CStringW& dateField, size_t maxsize)
+{
+    const auto timeToHash = CAppSettings::LoadHistoryHashes(section, dateField);
+    // When the user lowers the limit, discard the oldest entries first.
+    auto oldest = timeToHash.begin();
+    for (size_t count = timeToHash.size(); count > maxsize; --count) {
+        CAppSettings::PurgeExpiredHash(section, oldest->second);
+        ++oldest;
     }
 }
 
+void CAppSettings::PurgeMediaHistory(size_t maxsize) {
+    TrimHistory(L"MediaHistory", L"LastOpened", maxsize);
+}
+
 void CAppSettings::PurgePlaylistHistory(size_t maxsize) {
-    CStringW section = L"PlaylistHistory";
-    auto timeToHash = LoadHistoryHashes(section, L"LastUpdated");
-    size_t entries = timeToHash.size();
-    if (entries > maxsize) {
-        for (auto iter = timeToHash.rbegin(); iter != timeToHash.rend(); ++iter) {
-            if (entries > maxsize) {
-                PurgeExpiredHash(section, iter->second);
-                entries--;
-            } else {
-                break;
-            }
-        }
-    }
+    TrimHistory(L"PlaylistHistory", L"LastUpdated", maxsize);
 }
 
 std::multimap<CStringW, CStringW> CAppSettings::LoadHistoryHashes(CStringW section, CStringW dateField) {
@@ -3519,7 +3506,6 @@ void CAppSettings::CRecentFileListWithMoreInfo::Add(RecentFileEntry r, bool curr
         }
         rfe_array.SetCount(m_maxSize);
     }
-    rfe_array.FreeExtra();
 }
 
 static void DeserializeHex(LPCTSTR strVal, BYTE* pBuffer, int nBufSize) {
@@ -3707,20 +3693,16 @@ void CAppSettings::CRecentFileListWithMoreInfo::ReadMediaHistory() {
 
     size_t maxsize = AfxGetAppSettings().fKeepHistory ? m_maxSize : 0;
 
-    std::list<CStringW> hashes = pApp->GetSectionSubKeys(m_section);
-
-    if (hashes.empty()) {
-        if (maxsize > 0) {
-            MigrateLegacyHistory();
-            hashes = pApp->GetSectionSubKeys(m_section);
-        } else {
+    auto timeToHash = CAppSettings::LoadHistoryHashes(m_section, L"LastOpened");
+    if (timeToHash.empty() && pApp->GetSectionSubKeys(m_section).empty()) {
+        if (maxsize == 0) {
             rfe_last_added = 1;
             rfe_array.RemoveAll();
             return;
         }
+        MigrateLegacyHistory();
+        timeToHash = CAppSettings::LoadHistoryHashes(m_section, L"LastOpened");
     }
-
-    auto timeToHash = CAppSettings::LoadHistoryHashes(m_section, L"LastOpened");
 
     // lastOpened timestamps are ISO 8601, so they can be compared as strings
     CStringW cutoff;
@@ -3732,7 +3714,7 @@ void CAppSettings::CRecentFileListWithMoreInfo::ReadMediaHistory() {
     }
 
     rfe_array.RemoveAll();
-    int entries = 0;
+    size_t entries = 0;
     for (auto iter = timeToHash.rbegin(); iter != timeToHash.rend(); ++iter) {
         bool purge_rfe = true;
         CStringW hash = iter->second;

@@ -79,7 +79,9 @@ BOOL COpenDlg::OnInitDialog()
     auto& MRU = s.MRU;
     MRU.ReadMediaHistory();
     m_cbMRU.ResetContent();
-    for (int i = 0; i < MRU.GetSize(); i++) {
+    // Keep the drop-down in sync with the Recent Files menu.
+    const int recentCount = std::min(MRU.GetSize(), ID_RECENT_FILE_END - ID_RECENT_FILE_START + 1);
+    for (int i = 0; i < recentCount; i++) {
         if (MRU[i].fns.GetCount() >0 && !MRU[i].fns.GetHead().IsEmpty()) {
             m_cbMRU.AddString(MRU[i].fns.GetHead());
         }

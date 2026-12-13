@@ -3167,7 +3167,7 @@ BEGIN
     IDS_PPAGEADVANCED_COL_NAME "Name"
     IDS_PPAGEADVANCED_COL_VALUE "Value"
     IDS_PPAGEADVANCED_RECENT_FILES_NUMBER 
-                            "Maximum number of files shown in the ""Recent files"" menu and for which the position is potentially saved."
+                            "Maximum number of files kept in history, including saved positions. Recent Files lists up to 1,000. Use Show History to see all entries."
 END
 
 STRINGTABLE
