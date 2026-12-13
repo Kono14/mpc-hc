@@ -467,6 +467,7 @@ void CMouse::ActivateLeftHold()
         return;
     }
 
+    m_rateBeforeHold = m_pMainFrame->GetPlayingRate();
     m_leftHold = LeftHold::Active;
     m_activeHoldRate = AfxGetAppSettings().nHoldRateTenths / 10.0;
     if (!m_pMainFrame->SetPlayingRate(m_activeHoldRate, false)) {
@@ -475,12 +476,20 @@ void CMouse::ActivateLeftHold()
     }
     if (m_leftHold == LeftHold::Idle) {
         // A renderer can pump mouse messages while applying the rate.
-        m_pMainFrame->SetPlayingRate(1.0, false);
+        RestoreLeftHoldRate();
         return;
     }
     m_bLeftDown = false;
     m_bLeftDoubleStarted = false;
     m_drag = Drag::NO_DRAG;
+}
+
+void CMouse::RestoreLeftHoldRate()
+{
+    // Keep an explicit rate change made while the button was down.
+    if (m_pMainFrame->GetPlayingRate() == m_activeHoldRate && m_rateBeforeHold != m_activeHoldRate) {
+        m_pMainFrame->SetPlayingRate(m_rateBeforeHold, false);
+    }
 }
 
 void CMouse::EndLeftHold()
@@ -493,9 +502,7 @@ void CMouse::EndLeftHold()
         m_bLeftDown = false;
         m_bLeftDoubleStarted = false;
         m_drag = Drag::NO_DRAG;
-        if (m_pMainFrame->GetPlayingRate() == m_activeHoldRate) {
-            m_pMainFrame->SetPlayingRate(1.0, false);
-        }
+        RestoreLeftHoldRate();
     }
 }
 
