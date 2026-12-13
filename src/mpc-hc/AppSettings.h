@@ -645,7 +645,8 @@ public:
     static constexpr int MIN_HOLD_RATE_TENTHS = 1;
     static constexpr int MAX_HOLD_RATE_TENTHS = 40;
     static constexpr int DEFAULT_HOLD_RATE_TENTHS = 20;
-    int nHoldRateTenths = DEFAULT_HOLD_RATE_TENTHS;
+    int GetHoldRateTenths() const;
+    void SetHoldRateTenths(int tenths);
     UINT			nMouseLeftClick;
     bool			bMouseLeftClickOpenRecent;
     UINT			nMouseLeftDblClick;

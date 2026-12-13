@@ -233,7 +233,13 @@ bool CMouse::OnButton(UINT id, const CPoint& point, int nFlags)
     bool ret = false;
     WORD cmd = AssignedMouseToCmd(id, nFlags);
     if (cmd) {
-        m_pMainFrame->PostMessage(WM_COMMAND, cmd);
+        if (IsLeftHoldActive() && (cmd == ID_PLAY_INCRATE || cmd == ID_PLAY_DECRATE || cmd == ID_PLAY_RESETRATE
+                || (cmd > ID_PLAY_PLAYBACKRATE_START && cmd < ID_PLAY_PLAYBACKRATE_END))) {
+            // A queued button-up must not turn a wheel adjustment into a normal rate change.
+            m_pMainFrame->SendMessage(WM_COMMAND, cmd);
+        } else {
+            m_pMainFrame->PostMessage(WM_COMMAND, cmd);
+        }
         ret = true;
     }
     return ret;
@@ -468,27 +474,49 @@ void CMouse::ActivateLeftHold()
     }
 
     m_rateBeforeHold = m_pMainFrame->GetPlayingRate();
-    m_leftHold = LeftHold::Active;
-    m_activeHoldRate = AfxGetAppSettings().nHoldRateTenths / 10.0;
-    if (!m_pMainFrame->SetPlayingRate(m_activeHoldRate, false)) {
-        m_leftHold = LeftHold::Idle;
-        return;
+    if (ApplyLeftHoldRate(AfxGetAppSettings().GetHoldRateTenths() / 10.0)) {
+        m_bLeftDown = false;
+        m_bLeftDoubleStarted = false;
+        m_drag = Drag::NO_DRAG;
     }
+}
+
+bool CMouse::ChangeLeftHoldRate(double rate)
+{
+    if (m_leftHold != LeftHold::Active || !std::isfinite(rate)) {
+        return false;
+    }
+    const int tenths = static_cast<int>(std::lround(std::clamp(rate * 10.0,
+        double(CAppSettings::MIN_HOLD_RATE_TENTHS), double(CAppSettings::MAX_HOLD_RATE_TENTHS))));
+    const double holdRate = tenths / 10.0;
+    if (holdRate == m_pMainFrame->GetPlayingRate()) {
+        return true;
+    }
+    if (!ApplyLeftHoldRate(holdRate)) {
+        return false;
+    }
+    AfxGetAppSettings().SetHoldRateTenths(tenths);
+    return true;
+}
+
+bool CMouse::ApplyLeftHoldRate(double rate)
+{
+    const auto previous = m_leftHold;
+    m_leftHold = LeftHold::Applying;
+    const bool applied = m_pMainFrame->ApplyPlayingRate(rate, false);
     if (m_leftHold == LeftHold::Idle) {
-        // A renderer can pump mouse messages while applying the rate.
+        // SetRate can dispatch button-up. Restore only after the renderer returns.
         RestoreLeftHoldRate();
-        return;
+    } else {
+        m_leftHold = applied ? LeftHold::Active : previous;
     }
-    m_bLeftDown = false;
-    m_bLeftDoubleStarted = false;
-    m_drag = Drag::NO_DRAG;
+    return applied;
 }
 
 void CMouse::RestoreLeftHoldRate()
 {
-    // Keep an explicit rate change made while the button was down.
-    if (m_pMainFrame->GetPlayingRate() == m_activeHoldRate && m_rateBeforeHold != m_activeHoldRate) {
-        m_pMainFrame->SetPlayingRate(m_rateBeforeHold, false);
+    if (m_pMainFrame->GetPlayingRate() != m_rateBeforeHold) {
+        m_pMainFrame->ApplyPlayingRate(m_rateBeforeHold, false);
     }
 }
 
@@ -498,11 +526,13 @@ void CMouse::EndLeftHold()
     m_leftHold = LeftHold::Idle;
     if (hold == LeftHold::Pending) {
         ::KillTimer(GetWnd(), reinterpret_cast<UINT_PTR>(&m_leftHold));
-    } else if (hold == LeftHold::Active) {
+    } else if (hold == LeftHold::Active || hold == LeftHold::Applying) {
         m_bLeftDown = false;
         m_bLeftDoubleStarted = false;
         m_drag = Drag::NO_DRAG;
-        RestoreLeftHoldRate();
+        if (hold == LeftHold::Active) {
+            RestoreLeftHoldRate();
+        }
     }
 }
 

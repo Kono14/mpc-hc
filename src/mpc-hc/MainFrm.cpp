@@ -7509,7 +7509,15 @@ void CMainFrame::OnUpdatePlaySeek(CCmdUI* pCmdUI)
     pCmdUI->Enable(fEnable);
 }
 
-bool CMainFrame::SetPlayingRate(double rate, bool bStartPlayback)
+bool CMainFrame::SetPlayingRate(double rate)
+{
+    if (m_pVideoWnd && m_pVideoWnd->IsLeftHoldActive()) {
+        return m_pVideoWnd->ChangeLeftHoldRate(rate);
+    }
+    return ApplyPlayingRate(rate, true);
+}
+
+bool CMainFrame::ApplyPlayingRate(double rate, bool bStartPlayback)
 {
     if (GetLoadState() != MLS::LOADED) {
         return false;
@@ -7553,6 +7561,10 @@ void CMainFrame::OnPlayChangeRate(UINT nID)
     if (GetPlaybackMode() == PM_FILE) {
         const CAppSettings& s = AfxGetAppSettings();
         double dSpeedStep = s.nSpeedStep / 100.0;
+        if (s.nSpeedStep && m_pVideoWnd && m_pVideoWnd->IsLeftHoldActive()) {
+            // The mouse option uses tenths. Even a small step must move in both directions.
+            dSpeedStep = std::max(1u, (s.nSpeedStep + 5) / 10) / 10.0;
+        }
 
         if (nID == ID_PLAY_INCRATE) {
             if (s.nSpeedStep > 0) {
@@ -7721,6 +7733,10 @@ void CMainFrame::OnUpdatePlayChangeRate(CCmdUI* pCmdUI)
 void CMainFrame::OnPlayResetRate()
 {
     if (GetLoadState() != MLS::LOADED) {
+        return;
+    }
+    if (m_pVideoWnd && m_pVideoWnd->IsLeftHoldActive()) {
+        SetPlayingRate(1.0);
         return;
     }
 

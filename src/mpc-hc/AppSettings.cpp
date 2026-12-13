@@ -994,6 +994,20 @@ void CAppSettings::ClearRecentFiles() {
     }
 }
 
+// Multiple players share this setting. Read it on demand and only write it
+// on an explicit change so closing an older window cannot undo a quick edit.
+int CAppSettings::GetHoldRateTenths() const
+{
+    const int value = AfxGetMyApp()->GetProfileInt(IDS_R_MOUSE, IDS_RS_MOUSE_HOLD_RATE_TENTHS, DEFAULT_HOLD_RATE_TENTHS);
+    return value >= MIN_HOLD_RATE_TENTHS && value <= MAX_HOLD_RATE_TENTHS ? value : DEFAULT_HOLD_RATE_TENTHS;
+}
+
+void CAppSettings::SetHoldRateTenths(int tenths)
+{
+    ASSERT(tenths >= MIN_HOLD_RATE_TENTHS && tenths <= MAX_HOLD_RATE_TENTHS);
+    AfxGetMyApp()->WriteProfileInt(IDS_R_MOUSE, IDS_RS_MOUSE_HOLD_RATE_TENTHS, tenths);
+}
+
 void CAppSettings::SaveSettings(bool write_full_history /* = false */)
 {
     CMPlayerCApp* pApp = AfxGetMyApp();
@@ -1155,7 +1169,6 @@ void CAppSettings::SaveSettings(bool write_full_history /* = false */)
 
     // Mouse
     CStringW str;
-    pApp->WriteProfileInt(IDS_R_MOUSE, IDS_RS_MOUSE_HOLD_RATE_TENTHS, nHoldRateTenths);
     str.Format(L"%u", nMouseLeftClick);
     pApp->WriteProfileString(IDS_R_MOUSE, IDS_RS_MOUSE_BTN_LEFT, str);
     str.Format(L"%u", nMouseLeftDblClick);
@@ -1785,10 +1798,6 @@ void CAppSettings::LoadSettings()
 
     // Mouse
     CStringW str;
-    nHoldRateTenths = pApp->GetProfileInt(IDS_R_MOUSE, IDS_RS_MOUSE_HOLD_RATE_TENTHS, DEFAULT_HOLD_RATE_TENTHS);
-    if (nHoldRateTenths < MIN_HOLD_RATE_TENTHS || nHoldRateTenths > MAX_HOLD_RATE_TENTHS) {
-        nHoldRateTenths = DEFAULT_HOLD_RATE_TENTHS;
-    }
     str = pApp->GetProfileString(IDS_R_MOUSE, IDS_RS_MOUSE_BTN_LEFT);
     swscanf_s(str, L"%u", &nMouseLeftClick);
     if (nMouseLeftClick != 0 && nMouseLeftClick != ID_PLAY_PLAYPAUSE && nMouseLeftClick != ID_VIEW_FULLSCREEN) {

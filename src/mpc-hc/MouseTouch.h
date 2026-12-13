@@ -51,6 +51,8 @@ public:
     static bool CursorOnWindow(const CPoint& screenPoint, const CWnd& wnd);
 
     bool Dragging();
+    bool IsLeftHoldActive() const { return m_leftHold == LeftHold::Active || m_leftHold == LeftHold::Applying; }
+    bool ChangeLeftHoldRate(double rate);
     void CancelLeftHold();
 
     CMouse& operator=(const CMouse&) = delete;
@@ -71,9 +73,8 @@ private:
     CPoint m_beginDragPoint;
     CPoint m_hideCursorPoint;
     bool m_bLeftDown;
-    enum class LeftHold { Idle, Pending, Active } m_leftHold = LeftHold::Idle;
+    enum class LeftHold { Idle, Pending, Applying, Active } m_leftHold = LeftHold::Idle;
     double m_rateBeforeHold = 1.0;
-    double m_activeHoldRate = 1.0;
     bool m_bLeftUpDelayed;
     CPoint m_LeftUpPoint;
     bool m_bLeftDoubleStarted;
@@ -116,6 +117,7 @@ private:
     static void CALLBACK OnTimerLeftUp(HWND hWnd, UINT nMsg, UINT_PTR nIDEvent, DWORD dwTime);
     static void CALLBACK OnTimerLeftHold(HWND hWnd, UINT nMsg, UINT_PTR nIDEvent, DWORD dwTime);
     void ActivateLeftHold();
+    bool ApplyLeftHoldRate(double rate);
     void RestoreLeftHoldRate();
     void EndLeftHold();
 

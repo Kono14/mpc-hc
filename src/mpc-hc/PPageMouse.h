@@ -35,6 +35,7 @@ class CPPageMouse : public CMPCThemePPageBase
     CMPCThemeComboBox m_cmbLeftButtonDblClick;
     CMPCThemeComboBox m_cmbRightButtonClick;
     CMPCThemeComboBox m_cmbHoldRate;
+    int m_initialHoldRateTenths = 0;
 
     CPlayerListCtrl m_list;
     enum {

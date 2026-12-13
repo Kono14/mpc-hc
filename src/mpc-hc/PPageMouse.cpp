@@ -130,7 +130,8 @@ BOOL CPPageMouse::OnInitDialog()
             label.Format(L"%d%s%d\u00D7", rate / 10, decimal, rate % 10);
             AddStringData(m_cmbHoldRate, label, rate);
         }
-        m_cmbHoldRate.SelectByItemData(s.nHoldRateTenths);
+        m_initialHoldRateTenths = s.GetHoldRateTenths();
+        m_cmbHoldRate.SelectByItemData(m_initialHoldRateTenths);
     }
 
     AddStringData(m_cmbLeftButtonClick, L"", 0);
@@ -237,7 +238,11 @@ BOOL CPPageMouse::OnApply()
     CAppSettings& s = AfxGetAppSettings();
 
     if (m_cmbHoldRate.GetSafeHwnd() && m_cmbHoldRate.GetCurSel() != CB_ERR) {
-        s.nHoldRateTenths = static_cast<int>(GetCurItemData(m_cmbHoldRate));
+        const int tenths = static_cast<int>(GetCurItemData(m_cmbHoldRate));
+        if (tenths != m_initialHoldRateTenths) {
+            s.SetHoldRateTenths(tenths);
+            m_initialHoldRateTenths = tenths;
+        }
     }
     s.nMouseLeftClick    = (UINT)GetCurItemData(m_cmbLeftButtonClick);
     s.nMouseLeftDblClick = (UINT)GetCurItemData(m_cmbLeftButtonDblClick);
