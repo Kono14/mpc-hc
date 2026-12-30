@@ -1128,6 +1128,7 @@ public:
     afx_msg void OnPlaySeekKey(UINT nID); // no menu item
     afx_msg void OnUpdatePlaySeek(CCmdUI* pCmdUI);
     afx_msg void OnPlayChangeRate(UINT nID);
+    afx_msg void OnPlayChangeHoldRate(UINT nID);
     afx_msg void OnUpdatePlayChangeRate(CCmdUI* pCmdUI);
     afx_msg void OnPlayResetRate();
     afx_msg void OnUpdatePlayResetRate(CCmdUI* pCmdUI);

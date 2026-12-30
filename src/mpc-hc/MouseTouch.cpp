@@ -234,6 +234,7 @@ bool CMouse::OnButton(UINT id, const CPoint& point, int nFlags)
     WORD cmd = AssignedMouseToCmd(id, nFlags);
     if (cmd) {
         if (IsLeftHoldActive() && (cmd == ID_PLAY_INCRATE || cmd == ID_PLAY_DECRATE || cmd == ID_PLAY_RESETRATE
+                || cmd == ID_PLAY_INCHOLDRATE || cmd == ID_PLAY_DECHOLDRATE
                 || (cmd > ID_PLAY_PLAYBACKRATE_START && cmd < ID_PLAY_PLAYBACKRATE_END))) {
             // A queued button-up must not turn a wheel adjustment into a normal rate change.
             m_pMainFrame->SendMessage(WM_COMMAND, cmd);
@@ -474,7 +475,7 @@ void CMouse::ActivateLeftHold()
     }
 
     m_rateBeforeHold = m_pMainFrame->GetPlayingRate();
-    if (ApplyLeftHoldRate(AfxGetAppSettings().GetHoldRateTenths() / 10.0)) {
+    if (ApplyLeftHoldRate(AfxGetAppSettings().GetHoldRatePercent() / 100.0)) {
         m_bLeftDown = false;
         m_bLeftDoubleStarted = false;
         m_drag = Drag::NO_DRAG;
@@ -489,16 +490,16 @@ bool CMouse::ChangeLeftHoldRate(double rate)
     if (m_leftHold != LeftHold::Active || !std::isfinite(rate)) {
         return false;
     }
-    const int tenths = static_cast<int>(std::lround(std::clamp(rate * 10.0,
-        double(CAppSettings::MIN_HOLD_RATE_TENTHS), double(CAppSettings::MAX_HOLD_RATE_TENTHS))));
-    const double holdRate = tenths / 10.0;
+    const int percent = static_cast<int>(std::lround(std::clamp(rate * 100.0,
+        double(CAppSettings::MIN_HOLD_RATE_PERCENT), double(CAppSettings::MAX_HOLD_RATE_PERCENT))));
+    const double holdRate = percent / 100.0;
     if (holdRate == m_pMainFrame->GetPlayingRate()) {
         return true;
     }
     if (!ApplyLeftHoldRate(holdRate)) {
         return false;
     }
-    AfxGetAppSettings().SetHoldRateTenths(tenths);
+    AfxGetAppSettings().SetHoldRatePercent(percent);
     return true;
 }
 

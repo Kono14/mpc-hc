@@ -125,13 +125,21 @@ BOOL CPPageMouse::OnInitDialog()
         if (!GetLocaleInfoW(MAKELCID(s.language, SORT_DEFAULT), LOCALE_SDECIMAL, decimal, _countof(decimal))) {
             wcscpy_s(decimal, L".");
         }
-        for (int rate = CAppSettings::MIN_HOLD_RATE_TENTHS; rate <= CAppSettings::MAX_HOLD_RATE_TENTHS; ++rate) {
+        m_initialHoldRatePercent = s.GetHoldRatePercent();
+        for (int rate = CAppSettings::MIN_HOLD_RATE_PERCENT; rate <= CAppSettings::MAX_HOLD_RATE_PERCENT; ++rate) {
+            // Keep the 40 presets and include a custom hotkey value in its sorted position.
+            if (rate % 10 && rate != m_initialHoldRatePercent) {
+                continue;
+            }
             CString label;
-            label.Format(L"%d%s%d\u00D7", rate / 10, decimal, rate % 10);
+            if (rate % 10) {
+                label.Format(L"%d%s%02d\u00D7", rate / 100, decimal, rate % 100);
+            } else {
+                label.Format(L"%d%s%d\u00D7", rate / 100, decimal, rate / 10 % 10);
+            }
             AddStringData(m_cmbHoldRate, label, rate);
         }
-        m_initialHoldRateTenths = s.GetHoldRateTenths();
-        m_cmbHoldRate.SelectByItemData(m_initialHoldRateTenths);
+        m_cmbHoldRate.SelectByItemData(m_initialHoldRatePercent);
     }
 
     AddStringData(m_cmbLeftButtonClick, L"", 0);
@@ -238,10 +246,10 @@ BOOL CPPageMouse::OnApply()
     CAppSettings& s = AfxGetAppSettings();
 
     if (m_cmbHoldRate.GetSafeHwnd() && m_cmbHoldRate.GetCurSel() != CB_ERR) {
-        const int tenths = static_cast<int>(GetCurItemData(m_cmbHoldRate));
-        if (tenths != m_initialHoldRateTenths) {
-            s.SetHoldRateTenths(tenths);
-            m_initialHoldRateTenths = tenths;
+        const int percent = static_cast<int>(GetCurItemData(m_cmbHoldRate));
+        if (percent != m_initialHoldRatePercent) {
+            s.SetHoldRatePercent(percent);
+            m_initialHoldRatePercent = percent;
         }
     }
     s.nMouseLeftClick    = (UINT)GetCurItemData(m_cmbLeftButtonClick);
@@ -434,7 +442,7 @@ void CPPageMouse::OnBnClickedReset()
     CAppSettings& s = AfxGetAppSettings();
 
     if (m_cmbHoldRate.GetSafeHwnd()) {
-        m_cmbHoldRate.SelectByItemData(CAppSettings::DEFAULT_HOLD_RATE_TENTHS);
+        m_cmbHoldRate.SelectByItemData(CAppSettings::DEFAULT_HOLD_RATE_PERCENT);
     }
     m_cmbLeftButtonClick.SelectByItemData(ID_PLAY_PLAYPAUSE);
     m_cmbLeftButtonDblClick.SelectByItemData(ID_VIEW_FULLSCREEN);

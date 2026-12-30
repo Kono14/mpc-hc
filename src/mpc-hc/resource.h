@@ -346,6 +346,8 @@
 #define ID_CUSTOM_ACTION3               5035
 #define ID_CUSTOM_ACTION4               5036
 #define ID_PLAYLIST_RANDOMIZE           5037
+#define ID_PLAY_INCHOLDRATE             5038
+#define ID_PLAY_DECHOLDRATE             5039
 #define IDS_FILTER_SETTINGS_CAPTION     7000
 #define IDD_OPEN_DLG                    10000
 #define IDD_MEDIATYPES_DLG              10002
@@ -1914,6 +1916,9 @@
 #define IDS_FAVORITES_ADD_PROMPT        58065
 #define IDS_FAVORITES_ADD_PATH          58066
 #define IDS_AG_RANDOMIZE_PLAYLIST       58067
+#define IDS_AG_INCREASE_HOLD_RATE       58068
+#define IDS_AG_DECREASE_HOLD_RATE       58069
+#define IDS_OSD_HOLD_SPEED              58070
 
 // Next default values for new objects
 // 

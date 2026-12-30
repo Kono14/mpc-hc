@@ -619,6 +619,8 @@ static constexpr wmcmd_base default_wmcmds[] = {
     { ID_PLAY_INCRATE,                  VK_UP, FCONTROL,          IDS_AG_INCREASE_RATE },
     { ID_PLAY_DECRATE,                VK_DOWN, FCONTROL,          IDS_AG_DECREASE_RATE },
     { ID_PLAY_RESETRATE,                  'R', FCONTROL | FSHIFT, IDS_AG_RESET_RATE },
+    { ID_PLAY_INCHOLDRATE,             VK_ADD, FSHIFT,            IDS_AG_INCREASE_HOLD_RATE },
+    { ID_PLAY_DECHOLDRATE,        VK_SUBTRACT, FSHIFT,            IDS_AG_DECREASE_HOLD_RATE },
     { ID_PLAY_INCAUDDELAY,             VK_ADD, 0,                 IDS_MPLAYERC_21 },
     { ID_PLAY_DECAUDDELAY,        VK_SUBTRACT, 0,                 IDS_MPLAYERC_22 },
     { ID_PLAY_SEEKFORWARDSMALL,             0, 0,                 IDS_MPLAYERC_23 },
@@ -996,16 +998,28 @@ void CAppSettings::ClearRecentFiles() {
 
 // Multiple players share this setting. Read it on demand and only write it
 // on an explicit change so closing an older window cannot undo a quick edit.
-int CAppSettings::GetHoldRateTenths() const
+int CAppSettings::GetHoldRatePercent() const
 {
-    const int value = AfxGetMyApp()->GetProfileInt(IDS_R_MOUSE, IDS_RS_MOUSE_HOLD_RATE_TENTHS, DEFAULT_HOLD_RATE_TENTHS);
-    return value >= MIN_HOLD_RATE_TENTHS && value <= MAX_HOLD_RATE_TENTHS ? value : DEFAULT_HOLD_RATE_TENTHS;
+    auto* app = AfxGetMyApp();
+    const int percent = app->GetProfileInt(IDS_R_MOUSE, IDS_RS_MOUSE_HOLD_RATE_PERCENT, 0);
+    if (percent >= MIN_HOLD_RATE_PERCENT && percent <= MAX_HOLD_RATE_PERCENT) {
+        return percent;
+    }
+    const int tenths = app->GetProfileInt(IDS_R_MOUSE, IDS_RS_MOUSE_HOLD_RATE_TENTHS, 0);
+    return tenths >= MIN_HOLD_RATE_PERCENT / 10 && tenths <= MAX_HOLD_RATE_PERCENT / 10
+           ? tenths * 10 : DEFAULT_HOLD_RATE_PERCENT;
 }
 
-void CAppSettings::SetHoldRateTenths(int tenths)
+void CAppSettings::SetHoldRatePercent(int percent)
 {
-    ASSERT(tenths >= MIN_HOLD_RATE_TENTHS && tenths <= MAX_HOLD_RATE_TENTHS);
-    AfxGetMyApp()->WriteProfileInt(IDS_R_MOUSE, IDS_RS_MOUSE_HOLD_RATE_TENTHS, tenths);
+    ASSERT(percent >= MIN_HOLD_RATE_PERCENT && percent <= MAX_HOLD_RATE_PERCENT);
+    auto* app = AfxGetMyApp();
+    // Keep using the original profile entry until a finer speed step requires more precision.
+    if (percent % 10 == 0 && !app->HasProfileEntry(IDS_R_MOUSE, IDS_RS_MOUSE_HOLD_RATE_PERCENT)) {
+        app->WriteProfileInt(IDS_R_MOUSE, IDS_RS_MOUSE_HOLD_RATE_TENTHS, percent / 10);
+    } else {
+        app->WriteProfileInt(IDS_R_MOUSE, IDS_RS_MOUSE_HOLD_RATE_PERCENT, percent);
+    }
 }
 
 void CAppSettings::SaveSettings(bool write_full_history /* = false */)

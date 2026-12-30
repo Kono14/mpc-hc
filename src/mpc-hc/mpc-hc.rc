@@ -3046,6 +3046,9 @@ BEGIN
                             "Insert deinterlace filter (blend) in capture mode"
     IDS_PLAYLIST_TOGGLE_SHUFFLE "Toggle Playlist Shuffle"
     IDS_AG_RANDOMIZE_PLAYLIST "Randomize Playlist"
+    IDS_AG_INCREASE_HOLD_RATE "Increase Hold Speed"
+    IDS_AG_DECREASE_HOLD_RATE "Decrease Hold Speed"
+    IDS_OSD_HOLD_SPEED      "Hold speed: %.2lfx"
     IDS_AUDIOSHIFT_ONOFF    "Toggle Audio Delay"
 END
 

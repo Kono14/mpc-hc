@@ -1292,6 +1292,18 @@ msgctxt "IDS_AG_RANDOMIZE_PLAYLIST"
 msgid "Randomize Playlist"
 msgstr ""
 
+msgctxt "IDS_AG_INCREASE_HOLD_RATE"
+msgid "Increase Hold Speed"
+msgstr ""
+
+msgctxt "IDS_AG_DECREASE_HOLD_RATE"
+msgid "Decrease Hold Speed"
+msgstr ""
+
+msgctxt "IDS_OSD_HOLD_SPEED"
+msgid "Hold speed: %.2lfx"
+msgstr ""
+
 msgctxt "IDS_AUDIOSHIFT_ONOFF"
 msgid "Toggle Audio Delay"
 msgstr ""

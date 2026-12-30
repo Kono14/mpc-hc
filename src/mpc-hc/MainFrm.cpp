@@ -454,6 +454,7 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
     ON_UPDATE_COMMAND_UI_RANGE(ID_PLAY_PLAYBACKRATE_START, ID_PLAY_PLAYBACKRATE_END, OnUpdatePlayChangeRate)
     ON_COMMAND(ID_PLAY_RESETRATE, OnPlayResetRate)
     ON_UPDATE_COMMAND_UI(ID_PLAY_RESETRATE, OnUpdatePlayResetRate)
+    ON_COMMAND_RANGE(ID_PLAY_INCHOLDRATE, ID_PLAY_DECHOLDRATE, OnPlayChangeHoldRate)
     ON_COMMAND_RANGE(ID_PLAY_INCAUDDELAY, ID_PLAY_DECAUDDELAY, OnPlayChangeAudDelay)
     ON_UPDATE_COMMAND_UI_RANGE(ID_PLAY_INCAUDDELAY, ID_PLAY_DECAUDDELAY, OnUpdatePlayChangeAudDelay)
     ON_COMMAND(ID_FILTERS_COPY_TO_CLIPBOARD, OnPlayFiltersCopyToClipboard)
@@ -7575,6 +7576,30 @@ bool CMainFrame::ApplyPlayingRate(double rate, bool bStartPlayback)
     return SUCCEEDED(hr);
 }
 
+void CMainFrame::OnPlayChangeHoldRate(UINT nID)
+{
+    auto& s = AfxGetAppSettings();
+    const bool active = m_pVideoWnd && m_pVideoWnd->IsLeftHoldActive();
+    const bool increase = nID == ID_PLAY_INCHOLDRATE;
+    const int current = active ? static_cast<int>(std::lround(m_dSpeedRate * 100.0)) : s.GetHoldRatePercent();
+    const int step = static_cast<int>(s.nSpeedStep);
+    int next = step ? current + (increase ? step : -step)
+                    : (increase ? current * 2 : (current + 1) / 2);
+    next = std::clamp(next, CAppSettings::MIN_HOLD_RATE_PERCENT, CAppSettings::MAX_HOLD_RATE_PERCENT);
+
+    if (active) {
+        m_pVideoWnd->ChangeLeftHoldRate(next / 100.0);
+    } else {
+        // Adjust the next hold without resuming playback or changing the normal rate.
+        if (next != current) {
+            s.SetHoldRatePercent(next);
+        }
+        CString message;
+        message.Format(IDS_OSD_HOLD_SPEED, next / 100.0);
+        m_OSD.DisplayMessage(OSD_TOPRIGHT, message);
+    }
+}
+
 void CMainFrame::OnPlayChangeRate(UINT nID)
 {
     if (GetLoadState() != MLS::LOADED) {
@@ -7583,10 +7608,10 @@ void CMainFrame::OnPlayChangeRate(UINT nID)
 
     if (GetPlaybackMode() == PM_FILE) {
         const CAppSettings& s = AfxGetAppSettings();
-        double dSpeedStep = s.nSpeedStep / 100.0;
-        if (s.nSpeedStep && m_pVideoWnd && m_pVideoWnd->IsLeftHoldActive()) {
-            // The mouse option uses tenths. Even a small step must move in both directions.
-            dSpeedStep = std::max(1u, (s.nSpeedStep + 5) / 10) / 10.0;
+        const double dSpeedStep = s.nSpeedStep / 100.0;
+        if ((nID == ID_PLAY_INCRATE || nID == ID_PLAY_DECRATE) && m_pVideoWnd && m_pVideoWnd->IsLeftHoldActive()) {
+            OnPlayChangeHoldRate(nID == ID_PLAY_INCRATE ? ID_PLAY_INCHOLDRATE : ID_PLAY_DECHOLDRATE);
+            return;
         }
 
         if (nID == ID_PLAY_INCRATE) {

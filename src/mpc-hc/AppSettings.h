@@ -291,7 +291,7 @@ struct AutoChangeFullscreenMode {
     unsigned                    uDelay = 0u;
 };
 
-#define ACCEL_LIST_SIZE 208
+#define ACCEL_LIST_SIZE 210
 
 struct wmcmd_base : public ACCEL {
     BYTE mouse;
@@ -642,11 +642,11 @@ public:
     bool            fGlobalMedia;
 
     // Mouse
-    static constexpr int MIN_HOLD_RATE_TENTHS = 1;
-    static constexpr int MAX_HOLD_RATE_TENTHS = 40;
-    static constexpr int DEFAULT_HOLD_RATE_TENTHS = 20;
-    int GetHoldRateTenths() const;
-    void SetHoldRateTenths(int tenths);
+    static constexpr int MIN_HOLD_RATE_PERCENT = 10;
+    static constexpr int MAX_HOLD_RATE_PERCENT = 400;
+    static constexpr int DEFAULT_HOLD_RATE_PERCENT = 200;
+    int GetHoldRatePercent() const;
+    void SetHoldRatePercent(int percent);
     UINT			nMouseLeftClick;
     bool			bMouseLeftClickOpenRecent;
     UINT			nMouseLeftDblClick;

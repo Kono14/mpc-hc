@@ -440,6 +440,7 @@
 // Mouse
 #define IDS_R_MOUSE                         L"Mouse"
 #define IDS_RS_MOUSE_HOLD_RATE_TENTHS       L"HoldRateTenths"
+#define IDS_RS_MOUSE_HOLD_RATE_PERCENT      L"HoldRatePercent"
 #define IDS_RS_MOUSE_BTN_LEFT               L"ButtonLeft"
 #define IDS_RS_MOUSE_BTN_LEFT_DBLCLICK      L"ButtonLeftDblClick"
 #define IDS_RS_MOUSE_BTN_RIGHT              L"ButtonRight"
