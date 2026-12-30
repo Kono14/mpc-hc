@@ -12431,7 +12431,7 @@ bool CMainFrame::OpenMediaPrivate(std::unique_ptr<OpenMediaData> pOMD)
 
             if (m_graph.m_pMVTO) {
                 m_OSD.Start(m_pVideoWnd, m_graph.m_pMVTO);
-            } else if (m_fFullScreen && !m_fAudioOnly && m_graph.m_pCAP3) { // MPCVR
+            } else if (m_fFullScreen && !m_fAudioOnly && m_graph.m_pCAP3 && m_graph.m_pMFVMB) { // MPCVR
                 m_OSD.Start(m_pVideoWnd, m_graph.m_pVMB, m_graph.m_pMFVMB, false);
             } else if (!m_fAudioOnly && IsD3DFullScreenMode() && (m_graph.m_pVMB || m_graph.m_pMFVMB)) {
                 m_OSD.Start(m_pVideoWnd, m_graph.m_pVMB, m_graph.m_pMFVMB, true);
