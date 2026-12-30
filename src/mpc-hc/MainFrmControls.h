@@ -34,6 +34,8 @@ class CMainFrameControls
 
     struct ControlsVisibilityState {
         UINT nVisibleCS;
+        UINT nRequestedCS = 0;
+        bool bShowHoldSeekbar = false;
         UINT nCurrentCS;
         CPoint lastShowPoint;
         bool bLastCanAutoHideToolbars;
@@ -92,6 +94,7 @@ public:
     bool ToolbarsCoverVideo() const;
 
     void UpdateToolbarsVisibility();
+    void ShowHoldSeekbar(bool show);
     unsigned GetVisibleToolbarsHeight() const;
     unsigned GetToolbarsHeight() const;
 

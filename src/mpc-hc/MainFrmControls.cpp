@@ -72,10 +72,24 @@ bool CMainFrameControls::ShowToolbarsSelection()
     return bRecalcLayout;
 }
 
+void CMainFrameControls::ShowHoldSeekbar(bool show)
+{
+    auto& st = m_controlsVisibilityState;
+    st.bShowHoldSeekbar = show;
+    if (ShowToolbars(st.nRequestedCS)) {
+        m_pMainFrame->RecalcLayout();
+    }
+}
+
 bool CMainFrameControls::ShowToolbars(UINT nCS)
 {
     bool bRecalcLayout = false;
     auto& st = m_controlsVisibilityState;
+    // Keep auto-hide and the user's toolbar selection independent of the gesture.
+    st.nRequestedCS = nCS;
+    if (st.bShowHoldSeekbar) {
+        nCS |= CS_SEEKBAR;
+    }
     if (nCS != st.nVisibleCS) {
         m_pMainFrame->m_pLastBar = nullptr;
         int i = 1;

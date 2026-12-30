@@ -478,6 +478,9 @@ void CMouse::ActivateLeftHold()
         m_bLeftDown = false;
         m_bLeftDoubleStarted = false;
         m_drag = Drag::NO_DRAG;
+        if (m_leftHold == LeftHold::Active) {
+            m_pMainFrame->Controls().ShowHoldSeekbar(true);
+        }
     }
 }
 
@@ -530,6 +533,7 @@ void CMouse::EndLeftHold()
         m_bLeftDown = false;
         m_bLeftDoubleStarted = false;
         m_drag = Drag::NO_DRAG;
+        m_pMainFrame->Controls().ShowHoldSeekbar(false);
         if (hold == LeftHold::Active) {
             RestoreLeftHoldRate();
         }
