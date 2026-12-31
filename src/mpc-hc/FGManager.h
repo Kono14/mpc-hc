@@ -58,6 +58,15 @@ private:
 
     bool m_filter_blocked = false;
 
+    enum class VapourSynthMode { Default, SkipHighFps, SlowMotion };
+    VapourSynthMode m_vapourSynthMode = VapourSynthMode::Default;
+    bool m_highFpsVideo = false;
+
+    static VapourSynthMode HighFpsModeForRate(double rate) {
+        // Repeated speed steps can leave 1x a few ULPs below 1.0.
+        return rate < 1.0 - 1e-8 ? VapourSynthMode::SlowMotion : VapourSynthMode::SkipHighFps;
+    }
+
     CStreamPath m_streampath;
     CAutoPtrArray<CStreamDeadEnd> m_deadends;
 
@@ -134,6 +143,14 @@ protected:
 public:
 	CFGManager(LPCWSTR pClassName, LPCWSTR pInputFileURL, HWND hWnd = 0, bool IsPreview = false, bool IsCapture = false);
     virtual ~CFGManager();
+
+    void ConfigureHighFpsPlayback(double rate) {
+        m_vapourSynthMode = HighFpsModeForRate(rate);
+    }
+    bool NeedsHighFpsRebuild(double rate) const {
+        return m_highFpsVideo && m_vapourSynthMode != HighFpsModeForRate(rate);
+    }
+
     HRESULT RenderRFSFileEntry(LPCWSTR lpcwstrFileName, LPCWSTR lpcwstrPlayList, CStringW entryRFS);
     bool PreviewSupportsRotation() { return m_bPreviewSupportsRotation; }
     static CUnknown* WINAPI GetMpcAudioRendererInstance(LPUNKNOWN lpunk, HRESULT* phr);

@@ -177,6 +177,7 @@ public:
         DELAY_IDLE,
         ACTIVE_SHADER_FILES_CHANGE_COOLDOWN,
         DELAY_PLAYPAUSE_AFTER_AUTOCHANGE_MODE,
+        UPDATE_HIGH_FPS_PLAYBACK,
         DVBINFO_UPDATE,
         STATUS_ERASE,
         PLACE_FULLSCREEN_UNDER_ACTIVE_WINDOW,
@@ -822,6 +823,7 @@ public:
     ULONGLONG lastSeekFinish;
     bool SetPlayingRate(double rate);
     bool ApplyPlayingRate(double rate, bool bStartPlayback);
+    void UpdateHighFpsPlayback();
 
     int SetupAudioStreams();
 

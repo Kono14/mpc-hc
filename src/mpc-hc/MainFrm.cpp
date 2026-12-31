@@ -6955,6 +6955,7 @@ void CMainFrame::OnPlayPlay()
                 if (FAILED(m_graph.m_pMS->SetRate(m_dSpeedRate))) {
                     m_dSpeedRate = 1.0;
                 }
+                UpdateHighFpsPlayback();
             }
         } else if (GetPlaybackMode() == PM_DVD) {
             m_dSpeedRate = 1.0;
@@ -7051,6 +7052,7 @@ void CMainFrame::OnPlayPause()
     if (m_pVideoWnd) {
         m_pVideoWnd->CancelLeftHold();
     }
+    m_timerOneTime.Unsubscribe(TimerOneTimeSubscriber::UPDATE_HIGH_FPS_PLAYBACK);
     m_timerOneTime.Unsubscribe(TimerOneTimeSubscriber::DELAY_PLAYPAUSE_AFTER_AUTOCHANGE_MODE);
     m_bOpeningInAutochangedMonitorMode = false;
     m_bPausedByMinimize = false;
@@ -7118,6 +7120,7 @@ void CMainFrame::OnPlayStop(bool is_closing)
     m_bPausedForAutochangeMonitorMode = false;
     m_bPausedByMinimize = false; // also on close, which stops through here
 
+    m_timerOneTime.Unsubscribe(TimerOneTimeSubscriber::UPDATE_HIGH_FPS_PLAYBACK);
     KillTimersStop();
 
     m_wndSeekBar.SetPos(0);
@@ -7567,6 +7570,7 @@ bool CMainFrame::ApplyPlayingRate(double rate, bool bStartPlayback)
     }
     if (SUCCEEDED(hr)) {
         m_dSpeedRate = rate;
+        UpdateHighFpsPlayback();
         CString strODSMessage;
         strODSMessage.Format(IDS_OSD_SPEED, rate);
         m_OSD.DisplayMessage(OSD_TOPRIGHT, strODSMessage);
@@ -7574,6 +7578,36 @@ bool CMainFrame::ApplyPlayingRate(double rate, bool bStartPlayback)
         m_api.MediaTransportControlUpdateTimeline(true);
     }
     return SUCCEEDED(hr);
+}
+
+void CMainFrame::UpdateHighFpsPlayback()
+{
+    const auto timer = TimerOneTimeSubscriber::UPDATE_HIGH_FPS_PLAYBACK;
+    m_timerOneTime.Unsubscribe(timer);
+    if (GetPlaybackMode() != PM_FILE || m_fCustomGraph || !m_graph.m_pGB
+            || (m_pVideoWnd && m_pVideoWnd->IsLeftHoldActive())
+            || !static_cast<CFGManager*>(m_graph.m_pGB.p)->NeedsHighFpsRebuild(m_dSpeedRate)) {
+        return;
+    }
+
+    // Coalesce quick speed changes and keep temporary hold-to-speed gestures
+    // on their current graph. Sample the position only when we're ready to switch.
+    m_timerOneTime.Subscribe(timer, [this] {
+        if (GetLoadState() != MLS::LOADED || GetPlaybackMode() != PM_FILE
+                || m_fEndOfStream || !m_graph.m_pMS || !m_wndSeekBar.HasDuration()
+                || GetMediaState() != State_Running || lastOpenFile != m_wndPlaylistBar.GetCurFileName()
+                || !PathUtils::Exists(lastOpenFile)) {
+            return;
+        }
+
+        REFERENCE_TIME pos;
+        if (SUCCEEDED(m_graph.m_pMS->GetCurrentPosition(&pos)) && pos >= 0) {
+            m_rtReloadPos = pos;
+            m_iReloadAudioIdx = GetCurrentAudioTrackIdx();
+            m_iReloadSubIdx = m_subs.GetCurrentSubtitleTrackIdx();
+            OnFileReopen();
+        }
+    }, 180);
 }
 
 void CMainFrame::OnPlayChangeHoldRate(UINT nID)
@@ -7780,35 +7814,7 @@ void CMainFrame::OnUpdatePlayChangeRate(CCmdUI* pCmdUI)
 
 void CMainFrame::OnPlayResetRate()
 {
-    if (GetLoadState() != MLS::LOADED) {
-        return;
-    }
-    if (m_pVideoWnd && m_pVideoWnd->IsLeftHoldActive()) {
-        SetPlayingRate(1.0);
-        return;
-    }
-
-    HRESULT hr = E_FAIL;
-
-    if (GetMediaState() != State_Running) {
-        SendMessage(WM_COMMAND, ID_PLAY_PLAY);
-    }
-
-    if (GetPlaybackMode() == PM_FILE) {
-        hr = m_graph.m_pMS->SetRate(1.0);
-    } else if (GetPlaybackMode() == PM_DVD) {
-        hr = m_graph.m_pDVDC->PlayForwards(1.0, DVD_CMD_FLAG_Block, nullptr);
-    }
-
-    if (SUCCEEDED(hr)) {
-        m_dSpeedRate = 1.0;
-
-        CString strODSMessage;
-        strODSMessage.Format(IDS_OSD_SPEED, m_dSpeedRate);
-        m_OSD.DisplayMessage(OSD_TOPRIGHT, strODSMessage);
-        m_api.m_media_trans_control.SetPlaybackRate(m_dSpeedRate);
-        m_api.MediaTransportControlUpdateTimeline(true);
-    }
+    SetPlayingRate(1.0);
 }
 
 void CMainFrame::OnUpdatePlayResetRate(CCmdUI* pCmdUI)
@@ -10445,6 +10451,9 @@ void CMainFrame::OpenCreateGraphObject(OpenMediaData* pOMD)
 
         if (!m_fCustomGraph) {
             CFGManagerPlayer* fgm = DEBUG_NEW CFGManagerPlayer(_T("CFGManagerPlayer"), firstfilename, m_pVideoWnd->m_hWnd);
+            if (!PathUtils::IsURL(firstfilename) && m_disc.m_LastOpenBDPath.IsEmpty()) {
+                fgm->ConfigureHighFpsPlayback(m_dSpeedRate);
+            }
             if (!pOpenFileData->useragent.IsEmpty()) {
                 fgm->SetUserAgent(pOpenFileData->useragent);
             }

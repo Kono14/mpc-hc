@@ -688,6 +688,31 @@ STDMETHODIMP CFGManager::Connect(IPin* pPinOut, IPin* pPinIn)
     return Connect(pPinOut, pPinIn, true);
 }
 
+// Match the local SVP "Skip H-FPS" profile before loading the filter.
+// Every advertised video type must have a known frame rate above the threshold.
+static bool IsHighFpsVideo(IPin* pin)
+{
+    constexpr double skipThreshold = 40.001;
+    bool highFps = false;
+    BeginEnumMediaTypes(pin, mediaTypes, mt) {
+        if (mt->majortype != MEDIATYPE_Video) {
+            continue;
+        }
+        REFERENCE_TIME duration = 0;
+        if (!mt->pbFormat
+                || !((mt->formattype == FORMAT_VideoInfo && mt->cbFormat >= sizeof(VIDEOINFOHEADER))
+                    || (mt->formattype == FORMAT_VideoInfo2 && mt->cbFormat >= sizeof(VIDEOINFOHEADER2)))
+                || !ExtractAvgTimePerFrame(mt, duration)
+                || duration <= 0 || 10000000.0 / duration <= skipThreshold) {
+            highFps = false;
+            break;
+        }
+        highFps = true;
+    }
+    EndEnumMediaTypes(mt);
+    return highFps;
+}
+
 HRESULT CFGManager::Connect(IPin* pPinOut, IPin* pPinIn, bool bContinueRender)
 {
     CAutoLock cAutoLock(this);
@@ -915,6 +940,14 @@ HRESULT CFGManager::Connect(IPin* pPinOut, IPin* pPinIn, bool bContinueRender)
 #endif
 
             if (candidate == CLSID_VapourSynthFilter) {
+                if (m_vapourSynthMode != VapourSynthMode::Default && clsid_pinout == GUID_LAVVideo
+                        && pFGF->GetMerit() >= MERIT64_ABOVE_DSHOW && IsHighFpsVideo(pPinOut)) {
+                    m_highFpsVideo = true;
+                    if (m_vapourSynthMode == VapourSynthMode::SkipHighFps) {
+                        continue;
+                    }
+                }
+
                 static bool vapoursynth_checked = false;
                 static bool vapoursynth_ignore = false;
                 if (vapoursynth_ignore) {
